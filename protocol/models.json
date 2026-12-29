@@ -1,0 +1,56 @@
+{
+  "main": {
+    "deepseek": {
+      "model": "deepseek/deepseek-v4.1-flash-1214",
+      "parameters": {
+        "max_tokens": 1024,
+        "temperature": 0.0,
+        "thinking": {
+          "type": "disabled"
+        }
+      }
+    },
+    "astra": {
+      "model": "openai/gpt-6.3-astra",
+      "parameters": {
+        "max_completion_tokens": 2048,
+        "reasoning_effort": "medium",
+        "response_format": {
+          "type": "json_schema",
+          "json_schema": {
+            "name": "prediction",
+            "strict": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "x",
+                "y"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    },
+    "qwen": {
+      "model": "Qwen/Qwen3.8-Flash",
+      "parameters": {
+        "max_tokens": 2048,
+        "temperature": 0.0,
+        "enable_thinking": false
+      }
+    }
+  },
+  "qwen_views": {
+    "qwen35-9b": "Qwen3.5-9B",
+    "qwen3-omni-30b": "Qwen3-Omni-30B-A3B-Instruct"
+  }
+}

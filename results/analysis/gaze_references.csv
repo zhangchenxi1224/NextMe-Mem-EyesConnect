@@ -1,0 +1,4 @@
+method,n,hits02,hits05,hits10,mean_error_px
+center,1000,16,126,389,480.6409
+last,1000,39,168,437,503.3302
+mean_selected,1000,28,183,574,396.9631

@@ -1,0 +1,16 @@
+model,condition,n,predicted_middle,actual_pct,other_pct,same_task_other_pct,excess_same_task_pp
+deepseek,target,1000,612,13.8,7.72933,8.31756,5.48244
+deepseek,recent_clear,1000,642,15.4,7.92753,8.41946,6.98054
+deepseek,recent_blur,1000,618,14.6,8.16396,8.7111,5.8889
+deepseek,related_clear,1000,614,14.4,7.66316,8.15297,6.24703
+deepseek,related_blur,1000,614,15.2,8.45225,9.11534,6.08466
+astra,target,1000,803,19.0,9.27838,10.06104,8.93896
+astra,recent_clear,1000,799,23.5,9.91311,10.72371,12.77629
+astra,recent_blur,1000,794,24.9,11.05225,12.10437,12.79563
+astra,related_clear,1000,833,23.6,10.47167,11.18366,12.41634
+astra,related_blur,1000,850,28.0,12.34144,13.30846,14.69154
+qwen,target,1000,490,15.0,7.14775,7.60447,7.39553
+qwen,recent_clear,1000,546,16.3,7.37748,7.89534,8.40466
+qwen,recent_blur,1000,478,16.0,6.92242,7.50354,8.49646
+qwen,related_clear,1000,568,14.4,8.31391,8.69113,5.70887
+qwen,related_blur,1000,494,15.3,7.33463,7.91094,7.38906

@@ -1,0 +1,25 @@
+model,contrast,n,delta_pp,ci95_low_pp,ci95_high_pp
+deepseek,recent_clear - target,987,1.51976,-0.31546,3.69597
+deepseek,recent_blur - target,987,0.6079,-1.52519,2.82593
+deepseek,recent_blur - recent_clear,987,-0.91185,-3.33688,1.36996
+deepseek,related_clear - recent_clear,987,-1.11449,-3.11837,0.80004
+deepseek,related_blur - recent_blur,987,0.6079,-1.31716,2.54584
+deepseek,related_blur - related_clear,987,0.81054,-1.64411,3.19742
+deepseek,related_clear - target,987,0.40527,-1.4101,2.46269
+deepseek,related_blur - target,987,1.21581,-0.78838,3.3262
+astra,recent_clear - target,987,4.55927,2.49993,6.56096
+astra,recent_blur - target,987,6.07903,3.91455,8.24233
+astra,recent_blur - recent_clear,987,1.51976,-0.30742,3.41494
+astra,related_clear - recent_clear,987,0.0,-1.54901,1.74958
+astra,related_blur - recent_blur,987,2.9382,0.81514,5.03181
+astra,related_blur - related_clear,987,4.45795,2.35739,6.59353
+astra,related_clear - target,987,4.55927,2.27497,6.99483
+astra,related_blur - target,987,9.01722,6.25608,11.77058
+qwen,recent_clear - target,987,1.21581,-0.92229,3.48751
+qwen,recent_blur - target,987,0.91185,-1.24743,3.03337
+qwen,recent_blur - recent_clear,987,-0.30395,-2.46408,1.72825
+qwen,related_clear - recent_clear,987,-1.92503,-4.12671,0.3737
+qwen,related_blur - recent_blur,987,-0.70922,-2.70558,1.28091
+qwen,related_blur - related_clear,987,0.91185,-0.92884,2.77791
+qwen,related_clear - target,987,-0.70922,-2.86055,1.43317
+qwen,related_blur - target,987,0.20263,-1.59046,2.14826
