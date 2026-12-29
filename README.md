@@ -7,7 +7,7 @@
 1. 提供近期画面和跨天历史后，哪些模型预测得更准？
 2. 对鱼眼图像做 95° 矫正后，命中率和平均定位误差如何变化？
 
-[显著性分析](docs/significance.md) · [实验分析](docs/insights.md) · [评测协议](docs/protocol.md) · [模型与参数](protocol/models.json) · [提示词](protocol/prompts.json) · [第一轮与敏感性分析](docs/appendix.md) · [结果核验](tools/check_results.py)
+[显著性分析](docs/significance.md) · [机制分析](docs/mechanisms.md) · [实验分析](docs/insights.md) · [评测协议](docs/protocol.md) · [模型与参数](protocol/models.json) · [提示词](protocol/prompts.json) · [第一轮与敏感性分析](docs/appendix.md) · [结果核验](tools/check_results.py)
 
 ## 1. 近期和跨天历史能带来多少增益？
 
@@ -66,6 +66,15 @@
 
 [配对差值、区间和显著性分析](docs/significance.md) · [四项指标配对检验 CSV](results/main/significance.csv) · [各组置信区间](results/analysis/condition_intervals.csv) · [完整汇总 CSV](results/main/metrics.csv) · [987 题敏感性分析](results/appendix/matched_987.csv)
 
+### 历史注视线索与中央偏向
+
+Astra 从单帧到跨天模糊的目标定位误差减少 113.44 px。用同类任务其他日期的预测重新计分，额外改善仍有 **36.92 px**（校正 p = 0.0054）。单独增加跨天图时，额外改善只有 2.97 px，区间包含零。两种比较支持不同强度的结论。
+
+- **预测是否更靠近本题历史落点？** 扣除同类任务异日错配的变化，近期模糊相对近期清晰使预测到最后历史注视点的距离缩短 27.22 px。加入跨天模糊图后，预测到跨天注视点的平均距离额外缩短 4.03 px。
+- **能否只靠向中心收缩复现？** 在近期模糊预测上仅调整半径，平均目标误差从 419.39 降到 413.89 px。实际跨天模糊组为 388.21 px。统一向中心收缩无法复现全部改善，任务共有的空间分布仍可能起作用。现有实验不能单独确认个性化记忆的因果贡献。
+
+[查看机制图、三模型结果和复算方法](docs/mechanisms.md) · [错配检验 CSV](results/analysis/mechanism_tests.csv) · [中心缩放检验 CSV](results/analysis/radial_tests.csv)
+
 ### 注视位置变化时，历史还有用吗？
 
 **Astra 的近期模糊收益集中在注视位置变化较小的样本上。** 若上一历史注视点距目标不超过原图对角线的 5%，近期模糊比近期清晰提高 8.33 个百分点。距离超过 10% 时，该差值为 −0.71 个百分点。下图按同一标准比较历史长度、历史清晰度和注视位移。
@@ -106,5 +115,7 @@ python tools/check_results.py --tables
 ```
 
 脚本根据 CSV 生成首页与显著性分析表，复核主指标、配对差值、样本量和文件摘要。主表 CSV 中 PCK 使用 0–1 比例，分析表的单位见[数据字典](docs/significance.md#数据字典)。按采集日聚类进行 5,000 次配对自助抽样。除标注为同时区间的结果外，其余均报告逐项 95% 区间。
+
+[从受控数据复算主检验与机制检验](docs/mechanisms.md)
 
 本仓库提供**汇总结果与评测协议**。第一人称影像、真实注视坐标、逐题预测、日期和样本标识均未收录。完整推理、从坐标重新计分及重新抽样计算置信区间需要受控数据。

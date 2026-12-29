@@ -1,6 +1,6 @@
 # 评测协议与数据字典
 
-[返回结果首页](../README.md) · [补充分析](appendix.md)
+[返回结果首页](../README.md) · [机制分析](mechanisms.md) · [补充分析](appendix.md)
 
 ## 样本与预测目标
 

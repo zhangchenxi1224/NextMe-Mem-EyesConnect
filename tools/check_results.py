@@ -279,6 +279,57 @@ def render(main, old, diffs):
     return ("\n".join(one), *main_details(main), "\n".join(two))
 
 
+def check_mechanisms():
+    metrics = ("pck05", "pck10", "mse", "distance_px", "last_px", "recent_px", "memory_px")
+    scores = {(r["model"], r["condition"], r["metric"]): r for r in rows("analysis/condition_intervals.csv")}
+    originals = {(r["model"], r["reference"], r["contrast"], r["metric"]): r
+                 for r in rows("main/significance.csv")}
+    levels = {}
+    for r in rows("analysis/mechanism_levels.csv"):
+        key = r["model"], r["condition"], r["metric"]
+        require(key not in levels and int(r["n"]) == 1000, key)
+        levels[key] = r
+        if key in scores:
+            close(r["observed"], scores[key]["estimate"], key)
+        close(float(r["observed"]) - float(r["mismatched"]), r["excess"], key)
+    require(set(levels) == {(m,c,k) for m in MAIN for c in HISTORY for k in metrics}, "Probe levels")
+
+    def delta(m, c, k, field):
+        if c == "blur_gain - clear_gain":
+            return delta(m, "related_blur - recent_blur", k, field) - delta(m, "related_clear - recent_clear", k, field)
+        left, right = c.split(" - ")
+        return float(levels[m,left,k][field]) - float(levels[m,right,k][field])
+
+    for name, count in (("mechanism_tests", 378), ("radial_tests", 72)):
+        seen = set()
+        for r in rows("analysis/" + name + ".csv"):
+            m, ref, c, k = r["model"], r.get("reference", ""), r["contrast"], r["metric"]
+            key = m, ref, c, k
+            require(key not in seen and int(r["family_size"]) == count and int(r["resamples"]) == 5000, key)
+            seen.add(key)
+            if name == "mechanism_tests":
+                require((m,ref,c,"mse") in originals and k in metrics, key)
+                for field in ("observed", "mismatched", "excess"):
+                    est = delta(m,c,k,field) - (delta(ref,c,k,field) if ref else 0)
+                    close(est, r[field], key)
+                if key in originals:
+                    close(r["observed"], originals[key]["estimate"], key)
+                estimate = float(r["excess"])
+            else:
+                left, right = c.split(" - ")
+                require(k in metrics[:4]+("central_pct", "radius_px") and m in MAIN, key)
+                if k in metrics[:4]:
+                    close(r["before"], scores[m,right,k]["estimate"], key)
+                    close(r["after"], scores[m,left,k]["estimate"], key)
+                estimate = float(r["estimate"])
+                close(float(r["after"])-float(r["scaled"] or r["before"]), estimate, key)
+            require(float(r["se"]) > 0 and 0 < float(r["p_raw"]) <= float(r["p_adj"]) <= 1, key)
+            low, high = float(r["sim95_low"]), float(r["sim95_high"])
+            close((low+high)/2, estimate, key)
+            require((low>0 or high<0) == (float(r["p_adj"]) < .05), key)
+        require(len(seen) == count, name)
+
+
 def validate():
     main = metrics("main/metrics.csv", MAIN, "B", HISTORY)
     old = metrics("qwen_views/metrics.csv", OLD, "AB", VIEWS)
@@ -292,6 +343,7 @@ def validate():
     check_contrasts(main, sub, old)
     check_analysis(main, old, sub, diffs)
     check_significance(main)
+    check_mechanisms()
     return render(main, old, diffs)
 
 
@@ -313,5 +365,5 @@ if __name__ == "__main__":
         require(hashlib.sha256(path.read_bytes()).hexdigest() == expected, filename)
     if args.tables:
         print("\n\n".join((*tables, *contrast_tables())))
-    print("OK: 15 main x 4 metrics, 216 main and 72 supplementary tests, 20 Qwen view, 8 first-round, 15 sensitivity rows. 409 analysis rows, tables and hashes checked.")
+    print("OK: 15 main x 4 metrics, 216 main and 72 supplementary tests, 20 Qwen view, 8 first-round, 15 sensitivity rows. 409 previous analysis rows, 105 mechanism levels and 450 mechanism tests verified with tables and hashes.")
 

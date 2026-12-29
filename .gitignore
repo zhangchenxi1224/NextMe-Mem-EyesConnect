@@ -8,6 +8,8 @@
 !/docs/appendix.md
 !/docs/gaze_shift.svg
 !/docs/insights.md
+!/docs/mechanisms.md
+!/docs/mechanisms.svg
 !/docs/protocol.md
 !/docs/significance.md
 !/protocol/models.json
@@ -19,6 +21,9 @@
 !/results/analysis/gaze_references.csv
 !/results/analysis/history_length.csv
 !/results/analysis/hit_changes.csv
+!/results/analysis/mechanism_levels.csv
+!/results/analysis/mechanism_tests.csv
+!/results/analysis/radial_tests.csv
 !/results/analysis/spatial_diagnostics.csv
 !/results/analysis/subgroup_gaps.csv
 !/results/analysis/subgroups.csv
@@ -34,3 +39,5 @@
 !/results/qwen_views/b_minus_a.csv
 !/results/qwen_views/metrics.csv
 !/tools/check_results.py
+!/tools/compute_mechanisms.py
+!/tools/compute_significance.py
