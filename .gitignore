@@ -9,9 +9,12 @@
 !/docs/gaze_shift.svg
 !/docs/insights.md
 !/docs/protocol.md
+!/docs/significance.md
 !/protocol/models.json
 !/protocol/prompts.json
+!/results/analysis/condition_intervals.csv
 !/results/analysis/day_sensitivity.csv
+!/results/analysis/error_distribution.csv
 !/results/analysis/gain_contrasts.csv
 !/results/analysis/gaze_references.csv
 !/results/analysis/history_length.csv
@@ -27,6 +30,7 @@
 !/results/appendix/round1_metrics.csv
 !/results/main/metrics.csv
 !/results/main/paired.csv
+!/results/main/significance.csv
 !/results/qwen_views/b_minus_a.csv
 !/results/qwen_views/metrics.csv
 !/tools/check_results.py

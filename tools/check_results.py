@@ -153,14 +153,10 @@ def check_analysis(main, old, sub, diffs):
 def main_details(main):
     labels = ["单帧", "近期清晰", "近期模糊", "跨天清晰", "跨天模糊"]
     metrics = [
-        ("pck02", "PCK@2% ↑", max, ".1%"),
         ("pck05", "PCK@5% ↑", max, ".1%"),
         ("pck10", "PCK@10% ↑", max, ".1%"),
-        ("macro_pck05", "宏 PCK@5% ↑", max, ".2%"),
         ("mse", "MSE ↓", min, ".7f"),
         ("distance_px", "平均误差 px ↓", min, ".1f"),
-        ("distance", "NME ↓", min, ".2%"),
-        ("over20", "大误差率 ↓", min, ".1%"),
     ]
     for m, name in MAIN.items():
         data = [main[m, "B", c] for c in HISTORY]
@@ -186,6 +182,83 @@ def main_details(main):
                 cells.append(cell)
             lines.append("| " + " | ".join(cells) + " |")
         yield "\n".join(lines)
+
+
+def check_significance(main):
+    base = ("pck05", "pck10", "mse", "distance_px")
+    endpoints = base + ("median_px", "p90_px")
+    levels = {}
+    for r in rows("analysis/condition_intervals.csv"):
+        m, c, k = r["model"], r["condition"], r["metric"]
+        require((m, c, k) not in levels and k in endpoints, r)
+        levels[m, c, k] = float(r["estimate"])
+        require(float(r["ci95_low"]) <= float(r["ci95_high"]), r)
+        if k in base:
+            scale = 100 if k in base[:2] else 1
+            close(float(main[m, "B", c][k]), levels[m, c, k]/scale, r)
+    require(set(levels) == {(m, c, k) for m in MAIN for c in HISTORY for k in endpoints}, "level coverage")
+
+    def difference(m, c, k):
+        if c == "blur_gain - clear_gain":
+            return (difference(m, "related_blur - recent_blur", k)
+                    - difference(m, "related_clear - recent_clear", k))
+        a, b = c.split(" - ")
+        return levels[m, a, k] - levels[m, b, k]
+
+    conditions = {r["contrast"] for r in rows("analysis/within_effects.csv")}
+    model_pairs = [(m, "") for m in MAIN] + [("astra", "deepseek"), ("astra", "qwen"), ("qwen", "deepseek")]
+    for file, count in (("main/significance.csv", 216), ("analysis/error_distribution.csv", 72)):
+        tests = rows(file)
+        seen = set()
+        for r in tests:
+            m, ref, c, k = r["model"], r.get("reference", ""), r["contrast"], r["metric"]
+            key = m, ref, c, k
+            require(key not in seen and (m, ref) in model_pairs and c in conditions, r)
+            seen.add(key)
+            if count == 216:
+                require(k in base, r)
+            else:
+                require(not ref and k in ("median_px", "p90_px", "net_win") and c != "blur_gain - clear_gain", r)
+            if k == "net_win":
+                wins, ties, losses = (int(r[f]) for f in ["wins", "ties", "losses"])
+                require(min(wins, ties, losses) >= 0 and wins+ties+losses == 1000, r)
+                expected = (wins-losses)/10
+            else:
+                expected = difference(m, c, k) - (difference(ref, c, k) if ref else 0)
+            close(r["estimate"], expected, r, 1e-8)
+            require(int(r["family_size"]) == count and float(r["se"]) > 0, r)
+            require(0 < float(r["p_raw"]) <= float(r["p_adj"]) <= 1, r)
+            require(float(r["ci95_low"]) <= float(r["ci95_high"]), r)
+            lo, hi = float(r["sim95_low"]), float(r["sim95_high"])
+            close((lo+hi)/2, expected, r, 1e-8)
+            require((lo > 0 or hi < 0) == (float(r["p_adj"]) < .05), r)
+        require(len(seen) == count, file)
+
+
+def contrast_tables():
+    selected = {
+        "recent_blur - target": "近期模糊 − 单帧",
+        "recent_blur - recent_clear": "近期模糊 − 近期清晰",
+        "related_blur - recent_blur": "跨天模糊 − 近期模糊",
+        "related_blur - related_clear": "跨天模糊 − 跨天清晰",
+        "related_blur - target": "跨天模糊 − 单帧",
+    }
+    tests = {(r["model"], r["contrast"], r["metric"]): r for r in rows("main/significance.csv")
+             if not r["reference"]}
+    for m, name in MAIN.items():
+        table = ["### " + name, "", "| 条件差 | Δ PCK@5% | Δ PCK@10% | Δ MSE | Δ 平均误差 px |",
+                 "|---|---:|---:|---:|---:|"]
+        for contrast, label in selected.items():
+            cells = [label]
+            for metric in ("pck05", "pck10", "mse", "distance_px"):
+                r = tests[m, contrast, metric]
+                digits = 6 if metric == "mse" else 2 if metric == "distance_px" else 1
+                change = format(float(r["estimate"]), f"+.{digits}f")
+                p = float(r["p_adj"])
+                pv = "&lt;0.001" if p < .001 else f"{p:.3f}"
+                cells.append(("**" + change + "**" if p < .05 else change) + " (" + pv + ")")
+            table.append("| " + " | ".join(cells) + " |")
+        yield "\n".join(table)
 
 
 def render(main, old, diffs):
@@ -218,6 +291,7 @@ def validate():
     check_ab("appendix/round1_b_minus_a.csv", r1)
     check_contrasts(main, sub, old)
     check_analysis(main, old, sub, diffs)
+    check_significance(main)
     return render(main, old, diffs)
 
 
@@ -229,12 +303,15 @@ if __name__ == "__main__":
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     for table in tables:
         require(table in readme, "README table differs from CSV")
+    report = (ROOT / "docs/significance.md").read_text(encoding="utf-8")
+    for table in contrast_tables():
+        require(table in report, "Comparison table differs from CSV")
     for line in (ROOT / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
         expected, filename = line.split("  ", 1)
         path = (ROOT / filename).resolve()
         require(ROOT in path.parents, filename)
         require(hashlib.sha256(path.read_bytes()).hexdigest() == expected, filename)
     if args.tables:
-        print("\n\n".join(tables))
-    print("OK: 15 main x 8 metrics, 20 Qwen view, 8 first-round, 15 sensitivity rows. 409 analysis rows, tables and hashes checked.")
+        print("\n\n".join((*tables, *contrast_tables())))
+    print("OK: 15 main x 4 metrics, 216 main and 72 supplementary tests, 20 Qwen view, 8 first-round, 15 sensitivity rows. 409 analysis rows, tables and hashes checked.")
 
