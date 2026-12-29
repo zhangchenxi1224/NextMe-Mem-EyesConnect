@@ -1,4 +1,4 @@
-"""Check the public aggregate tables and print both README result tables with --tables."""
+"""Check the public aggregate tables and print all README result tables with --tables."""
 import argparse
 import csv
 import hashlib
@@ -150,6 +150,44 @@ def check_analysis(main, old, sub, diffs):
             require(int(r["family_size"]) == count and float(r["sim95_low_pp"]) <= expected <= float(r["sim95_high_pp"]), r)
 
 
+def main_details(main):
+    labels = ["单帧", "近期清晰", "近期模糊", "跨天清晰", "跨天模糊"]
+    metrics = [
+        ("pck02", "PCK@2% ↑", max, ".1%"),
+        ("pck05", "PCK@5% ↑", max, ".1%"),
+        ("pck10", "PCK@10% ↑", max, ".1%"),
+        ("macro_pck05", "宏 PCK@5% ↑", max, ".2%"),
+        ("mse", "MSE ↓", min, ".7f"),
+        ("distance_px", "平均误差 px ↓", min, ".1f"),
+        ("distance", "NME ↓", min, ".2%"),
+        ("over20", "大误差率 ↓", min, ".1%"),
+    ]
+    for m, name in MAIN.items():
+        data = [main[m, "B", c] for c in HISTORY]
+        lines = ["#### " + name, "",
+                 "| 条件 | " + " | ".join(title for _, title, _, _ in metrics) + " |",
+                 "|---|" + "---:|" * len(metrics)]
+        for label, row in zip(labels, data):
+            n = int(row["n"])
+            sse = float(row["sum_squared_error_px2"])
+            close(sse / (2 * n * 2879**2), row["mse"], (m, label, "MSE"), 5.1e-8)
+            require(0 <= float(row["mse"]) <= 1, (m, label))
+            close(float(row["distance_px"]) / math.hypot(2880, 2880),
+                  row["distance"], (m, label, "NME"), 5.1e-8)
+            require(0 <= int(row["n_over20"]) <= n - int(row["hits10"]), (m, label))
+            close(int(row["n_over20"]) / n, row["over20"], (m, label, "over20"))
+            require(float(row["distance_px"])**2 <= sse / n + 0.001, (m, label))
+            cells = [label]
+            for field, _, best, fmt in metrics:
+                value = float(row[field])
+                cell = format(value, fmt)
+                if value == best(float(r[field]) for r in data):
+                    cell = "**" + cell + "**"
+                cells.append(cell)
+            lines.append("| " + " | ".join(cells) + " |")
+        yield "\n".join(lines)
+
+
 def render(main, old, diffs):
     one = ["| 模型 | 单帧 | 近期清晰 | 近期模糊 | 跨天清晰 | 跨天模糊 |", "|---|---:|---:|---:|---:|---:|"]
     for m, name in MAIN.items():
@@ -165,7 +203,7 @@ def render(main, old, diffs):
             two.append(f"| {name} | {chr(96)}{c}{chr(96)} | {int(a['hits05'])/10:.1f}% | {int(b['hits05'])/10:.1f}% | "
                        f"{float(d['delta_pp']):+.1f} | [{float(d['ci95_low_pp']):+.2f}, {float(d['ci95_high_pp']):+.2f}] | "
                        f"{float(a['distance_px']):.1f} → {float(b['distance_px']):.1f} |")
-    return "\n".join(one), "\n".join(two)
+    return ("\n".join(one), *main_details(main), "\n".join(two))
 
 
 def validate():
@@ -198,5 +236,5 @@ if __name__ == "__main__":
         require(hashlib.sha256(path.read_bytes()).hexdigest() == expected, filename)
     if args.tables:
         print("\n\n".join(tables))
-    print("OK: 15 main, 20 Qwen view, 8 first-round, 15 sensitivity rows. 409 analysis rows, tables and hashes checked.")
+    print("OK: 15 main x 8 metrics, 20 Qwen view, 8 first-round, 15 sensitivity rows. 409 analysis rows, tables and hashes checked.")
 
